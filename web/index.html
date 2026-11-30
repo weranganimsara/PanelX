@@ -2913,6 +2913,15 @@ PANELX_API_KEY=SGX_...</div>
       window.location.reload();
     }
 
+    // Helper to format GB to TB dynamically if >= 1024 GB
+    function formatGbAuto(gbVal, decimals = 2) {
+      const val = parseFloat(gbVal) || 0;
+      if (val >= 1024) {
+        return (val / 1024).toFixed(decimals) + ' TB';
+      }
+      return val.toFixed(decimals) + ' GB';
+    }
+
     // Telemetry Polling
     async function fetchSystemStats() {
       try {
@@ -2943,26 +2952,44 @@ PANELX_API_KEY=SGX_...</div>
         document.getElementById('stat-rx').innerText = `${s.rx_speed_kb} KB/s`;
         document.getElementById('stat-tx').innerText = `${s.tx_speed_kb} KB/s`;
 
-        // Total Bandwidth & Usage Telemetry
+        // Total Bandwidth & Usage Telemetry (Converts automatically to TB if >= 1024 GB)
         const totalTraffic = (s.total_traffic_gb !== undefined) ? s.total_traffic_gb : (parseFloat(s.total_rx_gb || 0) + parseFloat(s.total_tx_gb || 0)).toFixed(2);
         const totalRx = (s.total_rx_gb !== undefined) ? s.total_rx_gb : 0;
         const totalTx = (s.total_tx_gb !== undefined) ? s.total_tx_gb : 0;
         const totalClients = (s.total_clients_gb !== undefined) ? s.total_clients_gb : 0;
 
         const elTotUsage = document.getElementById('stat-total-usage');
-        if (elTotUsage) elTotUsage.innerText = `${totalTraffic} GB`;
+        if (elTotUsage) {
+          elTotUsage.innerText = formatGbAuto(totalTraffic);
+          elTotUsage.title = `${totalTraffic} GB`;
+        }
         const elTotRx = document.getElementById('stat-total-rx');
-        if (elTotRx) elTotRx.innerText = `${totalRx} GB`;
+        if (elTotRx) {
+          elTotRx.innerText = formatGbAuto(totalRx);
+          elTotRx.title = `${totalRx} GB`;
+        }
         const elTotTx = document.getElementById('stat-total-tx');
-        if (elTotTx) elTotTx.innerText = `${totalTx} GB`;
+        if (elTotTx) {
+          elTotTx.innerText = formatGbAuto(totalTx);
+          elTotTx.title = `${totalTx} GB`;
+        }
         const elTotClients = document.getElementById('stat-total-clients');
-        if (elTotClients) elTotClients.innerText = `${totalClients} GB`;
+        if (elTotClients) {
+          elTotClients.innerText = formatGbAuto(totalClients);
+          elTotClients.title = `${totalClients} GB`;
+        }
 
         // Live Throughput Header Badges
         const elLiveTot = document.getElementById('live-total-traffic');
-        if (elLiveTot) elLiveTot.innerText = `${totalTraffic} GB`;
+        if (elLiveTot) {
+          elLiveTot.innerText = formatGbAuto(totalTraffic);
+          elLiveTot.title = `${totalTraffic} GB`;
+        }
         const elLiveClients = document.getElementById('live-clients-traffic');
-        if (elLiveClients) elLiveClients.innerText = `${totalClients} GB`;
+        if (elLiveClients) {
+          elLiveClients.innerText = formatGbAuto(totalClients);
+          elLiveClients.title = `${totalClients} GB`;
+        }
 
         // System Specs
         document.getElementById('stat-os').innerText = s.os;
@@ -3498,7 +3525,7 @@ PANELX_API_KEY=SGX_...</div>
         let usedGB = typeof u.used_gb !== 'undefined' ? u.used_gb : (u.traffic_used_gb || 0);
         let pct = bwLimit > 0 ? Math.min(100, Math.round((usedGB / bwLimit) * 100)) : 100;
         
-        let remainingHtml = bwLimit === 0 ? '<span class="badge-purple">∞</span>' : `<span class="badge-green">${Math.max(0, bwLimit - usedGB).toFixed(1)} GB</span>`;
+        let remainingHtml = bwLimit === 0 ? '<span class="badge-purple">∞</span>' : `<span class="badge-green">${formatGbAuto(Math.max(0, bwLimit - usedGB), 1)}</span>`;
         let durationHtml = '<span class="badge-purple">∞</span>';
         if (u.expiry_date) {
           if (u.is_expired) durationHtml = '<span class="badge-red">Expired</span>';
@@ -3507,9 +3534,9 @@ PANELX_API_KEY=SGX_...</div>
 
         let trafficHtml = `
           <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 11.5px; font-weight: 600; color: #cbd5e1; min-width: 55px;">${usedGB} GB</span>
+            <span style="font-size: 11.5px; font-weight: 600; color: #cbd5e1; min-width: 55px;" title="${usedGB} GB">${formatGbAuto(usedGB)}</span>
             <div class="traffic-bar-bg"><div class="traffic-bar-fill" style="width: ${pct}%;"></div></div>
-            <span style="font-size: 11.5px; color: ${bwLimit === 0 ? '#b57edc' : '#8b9bb4'}; font-weight: 700;">${bwLimit === 0 ? '∞' : bwLimit + ' GB'}</span>
+            <span style="font-size: 11.5px; color: ${bwLimit === 0 ? '#b57edc' : '#8b9bb4'}; font-weight: 700;">${bwLimit === 0 ? '∞' : formatGbAuto(bwLimit)}</span>
           </div>`;
 
         return `
@@ -4417,9 +4444,15 @@ PANELX_API_KEY=${key}`;
           document.getElementById('live-tx-speed').innerText = data.tx_speed || '0.0 KB/s';
           if (data.total_traffic_gb !== undefined) {
             const elLiveTot = document.getElementById('live-total-traffic');
-            if (elLiveTot) elLiveTot.innerText = `${data.total_traffic_gb} GB`;
+            if (elLiveTot) {
+              elLiveTot.innerText = formatGbAuto(data.total_traffic_gb);
+              elLiveTot.title = `${data.total_traffic_gb} GB`;
+            }
             const elStatTot = document.getElementById('stat-total-usage');
-            if (elStatTot) elStatTot.innerText = `${data.total_traffic_gb} GB`;
+            if (elStatTot) {
+              elStatTot.innerText = formatGbAuto(data.total_traffic_gb);
+              elStatTot.title = `${data.total_traffic_gb} GB`;
+            }
           }
           
           const totalRate = (data.rx_rate_bps || 0) + (data.tx_rate_bps || 0);
