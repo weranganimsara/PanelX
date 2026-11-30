@@ -1411,19 +1411,29 @@
               </div>
               <div>
                 <h4 style="font-size: 15px; color: #fff; margin: 0; font-weight: 700;">Live Traffic Throughput</h4>
-                <span style="font-size: 11px; color: var(--text-muted);">Real-time interface network speed</span>
+                <span style="font-size: 11px; color: var(--text-muted);">Real-time interface network speed & transfer</span>
               </div>
             </div>
-            <div style="display: flex; gap: 18px; align-items: center;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #00f59b; box-shadow: 0 0 8px #00f59b;"></span>
-                <span style="font-size: 12px; color: var(--text-muted);">Download:</span>
-                <span id="live-rx-speed" style="font-size: 14px; font-weight: 700; color: #00f59b; font-family: monospace;">0.0 KB/s</span>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 6px; background: rgba(0, 245, 155, 0.08); border: 1px solid rgba(0, 245, 155, 0.2); padding: 4px 10px; border-radius: 8px;">
+                <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #00f59b; box-shadow: 0 0 8px #00f59b;"></span>
+                <span style="font-size: 11.5px; color: var(--text-muted);">DL:</span>
+                <span id="live-rx-speed" style="font-size: 13.5px; font-weight: 700; color: #00f59b; font-family: var(--font-mono);">0.0 KB/s</span>
               </div>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #9d4edd; box-shadow: 0 0 8px #9d4edd;"></span>
-                <span style="font-size: 12px; color: var(--text-muted);">Upload:</span>
-                <span id="live-tx-speed" style="font-size: 14px; font-weight: 700; color: #b57edc; font-family: monospace;">0.0 KB/s</span>
+              <div style="display: flex; align-items: center; gap: 6px; background: rgba(157, 78, 221, 0.08); border: 1px solid rgba(157, 78, 221, 0.2); padding: 4px 10px; border-radius: 8px;">
+                <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #9d4edd; box-shadow: 0 0 8px #9d4edd;"></span>
+                <span style="font-size: 11.5px; color: var(--text-muted);">UL:</span>
+                <span id="live-tx-speed" style="font-size: 13.5px; font-weight: 700; color: #b57edc; font-family: var(--font-mono);">0.0 KB/s</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.2); padding: 4px 10px; border-radius: 8px;" title="Total Server Ingress + Egress Data Transfer">
+                <i class="fa-solid fa-globe" style="font-size: 11px; color: var(--accent-cyan);"></i>
+                <span style="font-size: 11.5px; color: var(--text-muted);">Total:</span>
+                <span id="live-total-traffic" style="font-size: 13.5px; font-weight: 700; color: var(--accent-cyan); font-family: var(--font-mono);">0.00 GB</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px; background: rgba(255, 183, 3, 0.08); border: 1px solid rgba(255, 183, 3, 0.2); padding: 4px 10px; border-radius: 8px;" title="Total Combined Bandwidth of all SSH Clients">
+                <i class="fa-solid fa-users" style="font-size: 11px; color: var(--accent-amber);"></i>
+                <span style="font-size: 11.5px; color: var(--text-muted);">Clients:</span>
+                <span id="live-clients-traffic" style="font-size: 13.5px; font-weight: 700; color: var(--accent-amber); font-family: var(--font-mono);">0.00 GB</span>
               </div>
             </div>
           </div>
@@ -1478,6 +1488,23 @@
             </div>
             <div class="progress-bar-wrap">
               <div class="progress-bar-fill" id="bar-disk"></div>
+            </div>
+          </div>
+
+          <!-- TOTAL USAGE -->
+          <div class="stat-card" style="border-color: rgba(0, 242, 254, 0.25); background: linear-gradient(135deg, rgba(14, 20, 32, 0.85), rgba(9, 13, 22, 0.95));">
+            <div class="stat-header">
+              <span class="stat-title" style="color: var(--accent-cyan); font-weight: 700;"><i class="fa-solid fa-chart-line" style="margin-right: 5px;"></i> TOTAL USAGE</span>
+              <i class="fa-solid fa-network-wired stat-icon" style="color: var(--accent-cyan);"></i>
+            </div>
+            <div class="stat-value" id="stat-total-usage" style="color: #fff; font-family: var(--font-mono);">0.00 GB</div>
+            <div class="stat-sub" style="display: flex; justify-content: space-between; font-size: 11px;">
+              <span title="Total Downloaded Data"><i class="fa-solid fa-arrow-down" style="color: #00f59b; margin-right: 2px;"></i> In: <strong id="stat-total-rx" style="color: #00f59b;">0 GB</strong></span>
+              <span title="Total Uploaded Data"><i class="fa-solid fa-arrow-up" style="color: #b57edc; margin-right: 2px;"></i> Out: <strong id="stat-total-tx" style="color: #b57edc;">0 GB</strong></span>
+              <span title="Total SSH Clients Usage"><i class="fa-solid fa-users" style="color: var(--accent-amber); margin-right: 2px;"></i> <strong id="stat-total-clients" style="color: var(--accent-amber);">0 GB</strong></span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" id="bar-bandwidth" style="width: 100%; background: linear-gradient(90deg, #9d4edd, #00f2fe);"></div>
             </div>
           </div>
 
@@ -2883,6 +2910,27 @@ PANELX_API_KEY=SGX_...</div>
         document.getElementById('stat-speed').innerText = `${Math.max(s.rx_speed_kb, s.tx_speed_kb)} KB/s`;
         document.getElementById('stat-rx').innerText = `${s.rx_speed_kb} KB/s`;
         document.getElementById('stat-tx').innerText = `${s.tx_speed_kb} KB/s`;
+
+        // Total Bandwidth & Usage Telemetry
+        const totalTraffic = (s.total_traffic_gb !== undefined) ? s.total_traffic_gb : (parseFloat(s.total_rx_gb || 0) + parseFloat(s.total_tx_gb || 0)).toFixed(2);
+        const totalRx = (s.total_rx_gb !== undefined) ? s.total_rx_gb : 0;
+        const totalTx = (s.total_tx_gb !== undefined) ? s.total_tx_gb : 0;
+        const totalClients = (s.total_clients_gb !== undefined) ? s.total_clients_gb : 0;
+
+        const elTotUsage = document.getElementById('stat-total-usage');
+        if (elTotUsage) elTotUsage.innerText = `${totalTraffic} GB`;
+        const elTotRx = document.getElementById('stat-total-rx');
+        if (elTotRx) elTotRx.innerText = `${totalRx} GB`;
+        const elTotTx = document.getElementById('stat-total-tx');
+        if (elTotTx) elTotTx.innerText = `${totalTx} GB`;
+        const elTotClients = document.getElementById('stat-total-clients');
+        if (elTotClients) elTotClients.innerText = `${totalClients} GB`;
+
+        // Live Throughput Header Badges
+        const elLiveTot = document.getElementById('live-total-traffic');
+        if (elLiveTot) elLiveTot.innerText = `${totalTraffic} GB`;
+        const elLiveClients = document.getElementById('live-clients-traffic');
+        if (elLiveClients) elLiveClients.innerText = `${totalClients} GB`;
 
         // System Specs
         document.getElementById('stat-os').innerText = s.os;
@@ -4335,6 +4383,10 @@ PANELX_API_KEY=${key}`;
           const data = await res.json();
           document.getElementById('live-rx-speed').innerText = data.rx_speed || '0.0 KB/s';
           document.getElementById('live-tx-speed').innerText = data.tx_speed || '0.0 KB/s';
+          if (data.total_traffic_gb !== undefined) {
+            const elLiveTot = document.getElementById('live-total-traffic');
+            if (elLiveTot) elLiveTot.innerText = `${data.total_traffic_gb} GB`;
+          }
           
           const totalRate = (data.rx_rate_bps || 0) + (data.tx_rate_bps || 0);
           throughputHistory.push(totalRate);

@@ -712,6 +712,32 @@ def get_system_stats() -> Dict[str, Any]:
 
     health = calculate_health_score(cpu_percent, mem_percent, disk_percent, services_state)
 
+    # 8. Total Bandwidth Usage (Server cumulative & all clients combined)
+    total_clients_bytes = 0
+    try:
+        bw_dir = "/etc/panelx/bandwidth"
+        if os.path.exists(bw_dir):
+            for fname in os.listdir(bw_dir):
+                if fname.endswith(".usage"):
+                    try:
+                        with open(os.path.join(bw_dir, fname), "r") as bf:
+                            val = bf.read().strip()
+                            if val: total_clients_bytes += int(val)
+                    except Exception:
+                        pass
+        if total_clients_bytes == 0:
+            with get_db() as conn:
+                r = conn.execute("SELECT SUM(used_bytes) FROM users").fetchone()
+                if r and r[0]:
+                    total_clients_bytes = int(r[0])
+    except Exception:
+        pass
+
+    tot_rx_gb = round(total_rx / (1024**3), 2)
+    tot_tx_gb = round(total_tx / (1024**3), 2)
+    tot_traffic_gb = round(tot_rx_gb + tot_tx_gb, 2)
+    tot_clients_gb = round(total_clients_bytes / (1024**3), 2)
+
     return {
         "hostname": hostname,
         "os": os_info,
@@ -731,8 +757,10 @@ def get_system_stats() -> Dict[str, Any]:
         "open_sockets": sockets_count,
         "rx_speed_kb": rx_speed,
         "tx_speed_kb": tx_speed,
-        "total_rx_gb": round(total_rx / (1024**3), 2),
-        "total_tx_gb": round(total_tx / (1024**3), 2),
+        "total_rx_gb": tot_rx_gb,
+        "total_tx_gb": tot_tx_gb,
+        "total_traffic_gb": tot_traffic_gb,
+        "total_clients_gb": tot_clients_gb,
         "public_ip": get_server_public_ip(),
         "services": services_state,
         "health": health
@@ -873,6 +901,21 @@ async def api_system_status(request: Request):
     stats["panel_title"] = get_setting("panel_title", "PanelX")
     stats["web_base_path"] = get_setting("web_base_path", DEFAULT_BASE_PATH)
     return stats
+
+@app.get("/api/system/throughput")
+@app.get("{base_path:path}/api/system/throughput")
+async def api_system_throughput(request: Request):
+    require_auth(request)
+    rx_speed, tx_speed, total_rx, total_tx = get_network_speed()
+    return {
+        "rx_speed": f"{rx_speed} KB/s",
+        "tx_speed": f"{tx_speed} KB/s",
+        "rx_rate_bps": rx_speed * 1024 * 8,
+        "tx_rate_bps": tx_speed * 1024 * 8,
+        "total_rx_gb": round(total_rx / (1024**3), 2),
+        "total_tx_gb": round(total_tx / (1024**3), 2),
+        "total_traffic_gb": round((total_rx + total_tx) / (1024**3), 2)
+    }
 
 # ---------------------------------------------------------------------------
 # API Endpoints: Client Management (Backward-compatible & Device Limit: 4)
