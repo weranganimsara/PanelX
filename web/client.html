@@ -54,6 +54,60 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      transition: max-width 0.3s ease;
+    }
+
+    /* Responsive Desktop Expansion */
+    @media (min-width: 820px) {
+      body {
+        padding: 36px 24px 60px;
+      }
+      .container {
+        max-width: 1060px;
+        gap: 24px;
+      }
+      .brand-header {
+        padding: 12px 8px 20px;
+      }
+      .brand-title {
+        font-size: 22px;
+      }
+      .brand-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+        border-radius: 12px;
+      }
+      .portal-grid {
+        display: grid;
+        grid-template-columns: 1.12fr 0.88fr;
+        gap: 20px;
+        align-items: stretch;
+      }
+      .portal-col {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .cyber-card {
+        padding: 24px;
+      }
+      .traffic-values {
+        font-size: 30px;
+      }
+    }
+
+    @media (max-width: 819px) {
+      .portal-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .portal-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
     }
 
     /* Brand Header */
@@ -506,112 +560,139 @@
     </div>
 
     <!-- Main Client Content -->
-    <main id="screen-main" style="display: none; display: flex; flex-direction: column; gap: 16px;">
+    <main id="screen-main" style="display: none; width: 100%;">
+      <div class="portal-grid">
 
-      <!-- Card 1: User Identity & Expiry -->
-      <section class="cyber-card">
-        <div class="profile-hero">
-          <div class="user-info">
-            <div class="user-avatar"><i class="fa-solid fa-user-shield"></i></div>
-            <div>
-              <div class="username-title" id="val-username">—</div>
-              <div class="plan-subtitle">High-Speed SSH/VPN Account</div>
+        <!-- Column 1: Identity, Usage & Sessions -->
+        <div class="portal-col">
+
+          <!-- Card 1: User Identity & Expiry -->
+          <section class="cyber-card">
+            <div class="profile-hero">
+              <div class="user-info">
+                <div class="user-avatar"><i class="fa-solid fa-user-shield"></i></div>
+                <div>
+                  <div class="username-title" id="val-username">—</div>
+                  <div class="plan-subtitle">High-Speed SSH/VPN Account</div>
+                </div>
+              </div>
+              <div id="val-badge" class="badge badge-active">
+                <span class="badge-dot"></span>
+                <span id="val-status-text">Active</span>
+              </div>
             </div>
-          </div>
-          <div id="val-badge" class="badge badge-active">
-            <span class="badge-dot"></span>
-            <span id="val-status-text">Active</span>
-          </div>
-        </div>
 
-        <div class="details-grid">
-          <div class="detail-pill">
-            <div class="detail-pill-label"><i class="fa-regular fa-calendar"></i> Expiry Date</div>
-            <div class="detail-pill-val" id="val-expiry">—</div>
-          </div>
-          <div class="detail-pill">
-            <div class="detail-pill-label"><i class="fa-solid fa-hourglass-half"></i> Remaining</div>
-            <div class="detail-pill-val" id="val-days-left" style="color: #38bdf8;">— Days</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Card 2: Bandwidth & Traffic Usage -->
-      <section class="cyber-card traffic-card">
-        <div class="traffic-header">
-          <div>
-            <div class="traffic-label"><i class="fa-solid fa-chart-pie" style="color: var(--accent-cyan); margin-right: 4px;"></i> Bandwidth Consumption</div>
-            <div class="traffic-values">
-              <span id="val-used-traffic">0 GB</span>
-              <span class="traffic-total" id="val-limit-traffic">/ Unlimited</span>
+            <div class="details-grid">
+              <div class="detail-pill">
+                <div class="detail-pill-label"><i class="fa-regular fa-calendar"></i> Expiry Date</div>
+                <div class="detail-pill-val" id="val-expiry">—</div>
+              </div>
+              <div class="detail-pill">
+                <div class="detail-pill-label"><i class="fa-solid fa-hourglass-half"></i> Remaining</div>
+                <div class="detail-pill-val" id="val-days-left" style="color: #38bdf8;">— Days</div>
+              </div>
             </div>
-          </div>
-          <div style="text-align: right;">
-            <div style="font-size: 18px; font-weight: 800; color: #fff;" id="val-percent">0%</div>
-            <div style="font-size: 11px; color: var(--text-muted);">Used</div>
-          </div>
+          </section>
+
+          <!-- Card 2: Bandwidth & Traffic Usage -->
+          <section class="cyber-card traffic-card">
+            <div class="traffic-header">
+              <div>
+                <div class="traffic-label"><i class="fa-solid fa-chart-pie" style="color: var(--accent-cyan); margin-right: 4px;"></i> Bandwidth Consumption</div>
+                <div class="traffic-values">
+                  <span id="val-used-traffic">0 GB</span>
+                  <span class="traffic-total" id="val-limit-traffic">/ Unlimited</span>
+                </div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-size: 20px; font-weight: 800; color: #fff;" id="val-percent">0%</div>
+                <div style="font-size: 11px; color: var(--text-muted);">Used</div>
+              </div>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="val-progress-bar" style="width: 0%;"></div>
+            </div>
+
+            <div class="traffic-meta">
+              <span>Usage Quota</span>
+              <span class="traffic-remaining" id="val-remaining-traffic">Unlimited Data</span>
+            </div>
+          </section>
+
+          <!-- Card 3: Devices & Connection Telemetry -->
+          <section class="cyber-card">
+            <div class="section-title"><i class="fa-solid fa-network-wired" style="color: var(--accent-blue);"></i> Active Sessions</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0;">
+              <div style="font-size: 13px; color: var(--text-muted);"><i class="fa-solid fa-mobile-screen" style="margin-right: 6px;"></i> Connected Devices:</div>
+              <div style="font-size: 14px; font-weight: 700; color: #fff;" id="val-devices">0 / 4 Online</div>
+            </div>
+          </section>
+
         </div>
 
-        <div class="progress-track">
-          <div class="progress-fill" id="val-progress-bar" style="width: 0%;"></div>
+        <!-- Column 2: Credentials, Ports & Quick Setup -->
+        <div class="portal-col">
+
+          <!-- Card 4: Connection Credentials & Quick Copy -->
+          <section class="cyber-card">
+            <div class="section-title"><i class="fa-solid fa-key" style="color: var(--accent-cyan);"></i> Server Credentials</div>
+
+            <div class="copy-row">
+              <span class="copy-label"><i class="fa-solid fa-server"></i> Host / IP</span>
+              <span class="copy-val" id="val-host">—</span>
+              <button class="copy-btn" onclick="copyText(document.getElementById('val-host').innerText, 'Server Host copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
+            </div>
+
+            <div class="copy-row">
+              <span class="copy-label"><i class="fa-solid fa-user"></i> Username</span>
+              <span class="copy-val" id="val-user-row">—</span>
+              <button class="copy-btn" onclick="copyText(document.getElementById('val-user-row').innerText, 'Username copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
+            </div>
+
+            <div class="copy-row">
+              <span class="copy-label"><i class="fa-solid fa-lock"></i> Password</span>
+              <span class="copy-val" id="val-password">••••••••</span>
+              <div style="display: flex; gap: 4px;">
+                <button class="copy-btn" id="btn-toggle-pass" onclick="togglePasswordVisibility()"><i class="fa-regular fa-eye"></i></button>
+                <button class="copy-btn" onclick="copyText(rawPassword, 'Password copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
+              </div>
+            </div>
+
+            <div style="margin-top: 14px;">
+              <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 6px;"><i class="fa-solid fa-ethernet"></i> Available Ports</div>
+              <div class="ports-badge-row">
+                <span class="port-chip">SSH: <strong id="val-port-ssh">22</strong></span>
+                <span class="port-chip">WS: <strong id="val-port-ws">80</strong></span>
+                <span class="port-chip">SSL: <strong id="val-port-ssl">443</strong></span>
+                <span class="port-chip">Dropbear: <strong id="val-port-dropbear">109</strong></span>
+                <span class="port-chip">UDPGW: <strong id="val-port-udpgw">7300</strong></span>
+              </div>
+            </div>
+
+            <div style="margin-top: 16px;">
+              <button class="copy-btn" style="width: 100%; justify-content: center; padding: 11px; font-size: 13px; background: rgba(0, 245, 155, 0.08); border-color: rgba(0, 245, 155, 0.3); color: var(--accent-cyan); font-weight: 700;" onclick="copySshCommand()"><i class="fa-solid fa-terminal"></i> Copy Full SSH Command</button>
+            </div>
+          </section>
+
+          <!-- Card 5: Quick Connection Guide (Desktop & Mobile) -->
+          <section class="cyber-card" style="background: rgba(15, 23, 42, 0.55);">
+            <div class="section-title"><i class="fa-solid fa-circle-question" style="color: var(--accent-purple);"></i> Quick Connection Guide</div>
+            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--text-muted); line-height: 1.5;">
+              <div style="display: flex; gap: 8px; align-items: flex-start;">
+                <i class="fa-solid fa-mobile-screen" style="color: var(--accent-cyan); margin-top: 3px;"></i>
+                <span><strong>Mobile Apps:</strong> NetMod, HTTP Custom, NapsternetV or HTTP Injector. Use Port <strong>80</strong> (WebSocket) or <strong>443</strong> (SSL).</span>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: flex-start;">
+                <i class="fa-solid fa-gamepad" style="color: var(--accent-blue); margin-top: 3px;"></i>
+                <span><strong>Online Gaming:</strong> BadVPN UDP Gateway is active on Port <strong>7300</strong> for ultra-low latency.</span>
+              </div>
+            </div>
+          </section>
+
         </div>
 
-        <div class="traffic-meta">
-          <span>Usage Quota</span>
-          <span class="traffic-remaining" id="val-remaining-traffic">Unlimited Data</span>
-        </div>
-      </section>
-
-      <!-- Card 3: Devices & Connection Telemetry -->
-      <section class="cyber-card">
-        <div class="section-title"><i class="fa-solid fa-network-wired" style="color: var(--accent-blue);"></i> Active Sessions</div>
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0;">
-          <div style="font-size: 13px; color: var(--text-muted);"><i class="fa-solid fa-mobile-screen" style="margin-right: 6px;"></i> Connected Devices:</div>
-          <div style="font-size: 14px; font-weight: 700; color: #fff;" id="val-devices">0 / 4 Online</div>
-        </div>
-      </section>
-
-      <!-- Card 4: Connection Credentials & Quick Copy -->
-      <section class="cyber-card">
-        <div class="section-title"><i class="fa-solid fa-key" style="color: var(--accent-cyan);"></i> Server Credentials</div>
-
-        <div class="copy-row">
-          <span class="copy-label"><i class="fa-solid fa-server"></i> Host / IP</span>
-          <span class="copy-val" id="val-host">—</span>
-          <button class="copy-btn" onclick="copyText(document.getElementById('val-host').innerText, 'Server Host copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
-        </div>
-
-        <div class="copy-row">
-          <span class="copy-label"><i class="fa-solid fa-user"></i> Username</span>
-          <span class="copy-val" id="val-user-row">—</span>
-          <button class="copy-btn" onclick="copyText(document.getElementById('val-user-row').innerText, 'Username copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
-        </div>
-
-        <div class="copy-row">
-          <span class="copy-label"><i class="fa-solid fa-lock"></i> Password</span>
-          <span class="copy-val" id="val-password">••••••••</span>
-          <div style="display: flex; gap: 4px;">
-            <button class="copy-btn" id="btn-toggle-pass" onclick="togglePasswordVisibility()"><i class="fa-regular fa-eye"></i></button>
-            <button class="copy-btn" onclick="copyText(rawPassword, 'Password copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
-          </div>
-        </div>
-
-        <div style="margin-top: 14px;">
-          <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 6px;"><i class="fa-solid fa-ethernet"></i> Available Ports</div>
-          <div class="ports-badge-row">
-            <span class="port-chip">SSH: <strong id="val-port-ssh">22</strong></span>
-            <span class="port-chip">WS: <strong id="val-port-ws">80</strong></span>
-            <span class="port-chip">SSL: <strong id="val-port-ssl">443</strong></span>
-            <span class="port-chip">Dropbear: <strong id="val-port-dropbear">109</strong></span>
-            <span class="port-chip">UDPGW: <strong id="val-port-udpgw">7300</strong></span>
-          </div>
-        </div>
-
-        <div style="margin-top: 14px;">
-          <button class="copy-btn" style="width: 100%; justify-content: center; padding: 10px; font-size: 12px; background: rgba(0, 245, 155, 0.08); border-color: rgba(0, 245, 155, 0.3); color: var(--accent-cyan); font-weight: 600;" onclick="copySshCommand()"><i class="fa-solid fa-terminal"></i> Copy Full SSH Command</button>
-        </div>
-      </section>
-
+      </div>
     </main>
 
     <footer class="footer">
@@ -696,7 +777,7 @@
       document.getElementById('screen-loading').style.display = 'none';
       document.getElementById('screen-error').style.display = 'none';
       const main = document.getElementById('screen-main');
-      main.style.display = 'flex';
+      main.style.display = 'block';
 
       // Brand
       if (d.app_title) {
