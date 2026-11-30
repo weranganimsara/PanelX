@@ -197,6 +197,23 @@ def init_db():
         except Exception:
             pass
 
+        # Add token column if missing for client subscription/usage link
+        try:
+            cursor.execute("ALTER TABLE users ADD COLUMN token TEXT")
+        except Exception:
+            pass
+
+        # Ensure all existing users have a secure unique token
+        try:
+            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_token ON users(token) WHERE token IS NOT NULL")
+            missing_tokens = cursor.execute("SELECT id, username FROM users WHERE token IS NULL OR token = ''").fetchall()
+            for r in missing_tokens:
+                user_id = r[0]
+                new_token = secrets.token_hex(10)
+                cursor.execute("UPDATE users SET token = ? WHERE id = ?", (new_token, user_id))
+        except Exception:
+            pass
+
         # 3. Sessions table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS sessions (
@@ -987,6 +1004,16 @@ async def api_users_list(request: Request):
             u["is_online"] = active_conns > 0
             u["is_locked"] = (u.get("status") in ["Disabled", "Locked"])
 
+            # Client Subscription Token
+            if not u.get("token"):
+                tok = secrets.token_hex(10)
+                u["token"] = tok
+                try:
+                    with get_db() as c:
+                        c.execute("UPDATE users SET token = ? WHERE id = ?", (tok, u.get("id")))
+                except Exception:
+                    pass
+
         return {"users": users, "total": len(users)}
 
     return await run_in_threadpool(fetch_users)
@@ -1012,14 +1039,15 @@ async def api_user_create(request: Request):
         raise HTTPException(status_code=400, detail="Username and password are required")
 
     expiry_date = (datetime.now() + timedelta(days=days)).strftime("%Y-%m-%d")
+    user_token = secrets.token_hex(10)
 
     def create_tx():
         try:
             with get_db() as conn:
                 conn.execute("""
-                    INSERT INTO users (username, password, expiry_date, simultaneous_limit, bandwidth_gb, notes, status, created_at, inbound_id, used_bytes)
-                    VALUES (?, ?, ?, ?, ?, ?, 'Active', datetime('now'), ?, 0)
-                """, (username, password, expiry_date, simultaneous_limit, bandwidth_gb, notes, inbound_id))
+                    INSERT INTO users (username, password, expiry_date, simultaneous_limit, bandwidth_gb, notes, status, created_at, inbound_id, used_bytes, token)
+                    VALUES (?, ?, ?, ?, ?, ?, 'Active', datetime('now'), ?, 0, ?)
+                """, (username, password, expiry_date, simultaneous_limit, bandwidth_gb, notes, inbound_id, user_token))
         except sqlite3.IntegrityError:
             return False, f"Username '{username}' already exists"
 
@@ -1040,6 +1068,7 @@ async def api_user_create(request: Request):
         "success": True,
         "username": username,
         "password": password,
+        "token": user_token,
         "bandwidthGB": bandwidth_gb,
         "maxDevices": simultaneous_limit,
         "simultaneous_limit": simultaneous_limit,
@@ -1048,6 +1077,7 @@ async def api_user_create(request: Request):
         "user": {
             "username": username,
             "password": password,
+            "token": user_token,
             "expiry_date": expiry_date,
             "simultaneous_limit": simultaneous_limit,
             "max_devices": simultaneous_limit,
@@ -1272,14 +1302,15 @@ async def api_users_bulk_create(request: Request):
             for _ in range(count):
                 u = f"{prefix}_{secrets.token_hex(2)}"
                 p = secrets.token_hex(4)
+                tok = secrets.token_hex(10)
                 try:
                     conn.execute("""
-                        INSERT INTO users (username, password, expiry_date, simultaneous_limit, bandwidth_gb, notes, status, created_at, used_bytes)
-                        VALUES (?, ?, ?, ?, ?, 'Bulk generated', 'Active', datetime('now'), 0)
-                    """, (u, p, expiry_date, simultaneous_limit, bandwidth_gb))
+                        INSERT INTO users (username, password, expiry_date, simultaneous_limit, bandwidth_gb, notes, status, created_at, used_bytes, token)
+                        VALUES (?, ?, ?, ?, ?, 'Bulk generated', 'Active', datetime('now'), 0, ?)
+                    """, (u, p, expiry_date, simultaneous_limit, bandwidth_gb, tok))
                     os_create_user(u, p, expiry_date, simultaneous_limit)
                     reset_user_bandwidth_usage(u)
-                    created.append({"username": u, "password": p, "expiry_date": expiry_date})
+                    created.append({"username": u, "password": p, "token": tok, "expiry_date": expiry_date})
                 except Exception:
                     pass
         audit_log("admin", "user_bulk_create", f"Count: {len(created)}", client_ip)
@@ -1324,6 +1355,111 @@ async def api_user_reset_bandwidth(request: Request):
         raise HTTPException(status_code=404, detail=err)
 
     return {"success": True, "message": f"Bandwidth usage reset to 0 GB for '{username}'"}
+
+# ---------------------------------------------------------------------------
+# API Endpoints: Client Usage Portal & Subscription View (3X-UI Style)
+# ---------------------------------------------------------------------------
+@app.get("/api/client/{token}")
+@app.get("{base_path:path}/api/client/{token}")
+async def api_client_info(token: str):
+    clean_token = str(token).strip()
+    if not clean_token or len(clean_token) < 4:
+        raise HTTPException(status_code=404, detail="Invalid client token")
+
+    def fetch_client():
+        with get_db() as conn:
+            row = conn.execute("SELECT * FROM users WHERE token = ?", (clean_token,)).fetchone()
+            if not row:
+                return None
+            return dict(row)
+
+    user = await run_in_threadpool(fetch_client)
+    if not user:
+        raise HTTPException(status_code=404, detail="Client subscription not found")
+
+    clean_name = user["username"].lower()
+    now = datetime.now()
+
+    # Expiry calculation
+    try:
+        exp = datetime.strptime(user["expiry_date"], "%Y-%m-%d")
+        days_left = (exp - now).days
+        is_expired = days_left < 0
+    except Exception:
+        days_left = 0
+        is_expired = False
+
+    # Live Bandwidth usage
+    used_bytes = get_user_bandwidth_usage(clean_name)
+    used_gb = round(used_bytes / (1024**3), 2)
+    bw_limit = int(user.get("bandwidth_gb", 0) or 0)
+
+    if bw_limit > 0:
+        quota_bytes = bw_limit * (1024**3)
+        usage_percent = min(100.0, round((used_bytes / quota_bytes) * 100, 1))
+        is_data_exhausted = used_bytes >= quota_bytes
+    else:
+        usage_percent = 0.0
+        is_data_exhausted = False
+
+    # Status
+    status = "Active"
+    if user.get("status") in ["Disabled", "Locked"]:
+        status = "Locked"
+    elif is_expired:
+        status = "Expired"
+    elif is_data_exhausted:
+        status = "Quota Exceeded"
+
+    # Live Connections
+    live_telemetry = get_active_users_telemetry()
+    user_live = live_telemetry.get(clean_name, {})
+    active_conns = int(user_live.get("active_connections", 0))
+
+    ssh_domain = get_setting("ssh_domain") or get_server_public_ip()
+    ssh_port = int(get_setting("ssh_port", "80"))
+    public_ip = get_server_public_ip()
+
+    return {
+        "success": True,
+        "username": user["username"],
+        "password": user["password"],
+        "status": status,
+        "is_locked": status == "Locked",
+        "is_expired": is_expired,
+        "is_data_exhausted": is_data_exhausted,
+        "expiry_date": user["expiry_date"],
+        "days_left": max(days_left, 0),
+        "used_bytes": used_bytes,
+        "used_gb": used_gb,
+        "bandwidth_gb": bw_limit,
+        "usage_percent": usage_percent,
+        "active_connections": active_conns,
+        "max_devices": int(user.get("simultaneous_limit") or 4),
+        "server_host": ssh_domain,
+        "server_ip": public_ip,
+        "ssh_port": ssh_port,
+        "dropbear_port": 109,
+        "stunnel_port": 443,
+        "udpgw_port": 7300,
+        "token": clean_token,
+        "app_title": get_setting("app_title", "PanelX VPN")
+    }
+
+@app.get("/c/{token}")
+@app.get("/c/{token}/")
+@app.get("/sub/{token}")
+@app.get("/sub/{token}/")
+@app.get("{base_path:path}/c/{token}")
+@app.get("{base_path:path}/c/{token}/")
+@app.get("{base_path:path}/sub/{token}")
+@app.get("{base_path:path}/sub/{token}/")
+async def serve_client_portal(token: str):
+    client_html_path = os.path.join(WEB_DIR, "client.html")
+    if os.path.exists(client_html_path):
+        return FileResponse(client_html_path, media_type="text/html")
+    return HTMLResponse("<h3>PanelX Client Portal page not found. Check web/client.html</h3>", status_code=404)
+
 
 # ---------------------------------------------------------------------------
 # API Endpoints: Database Backup & Zero-Corruption Restore

@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Client Portal — PanelX</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #080c14;
+      --card-bg: rgba(15, 23, 42, 0.72);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #00f59b;
+      --accent-blue: #00d2ff;
+      --accent-purple: #a855f7;
+      --accent-rose: #f43f5e;
+      --accent-amber: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 245, 155, 0.12), transparent),
+        radial-gradient(circle 600px at 100% 100%, rgba(0, 210, 255, 0.08), transparent),
+        radial-gradient(circle 400px at 0% 50%, rgba(168, 85, 247, 0.06), transparent);
+      color: var(--text-main);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Brand Header */
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px 16px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff 40%, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, rgba(0, 245, 155, 0.2), rgba(0, 210, 255, 0.2));
+      border: 1px solid rgba(0, 245, 155, 0.3);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 16px;
+      box-shadow: 0 0 15px rgba(0, 245, 155, 0.2);
+    }
+
+    .refresh-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .refresh-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .refresh-btn.spinning i {
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    /* Frosted Card */
+    .cyber-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cyber-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--accent-blue), transparent);
+      opacity: 0.8;
+    }
+
+    /* User Profile Hero */
+    .profile-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(168, 85, 247, 0.15));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--accent-blue);
+    }
+
+    .username-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.3px;
+    }
+
+    .plan-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .badge-active {
+      background: rgba(0, 245, 155, 0.12);
+      color: #00f59b;
+      border: 1px solid rgba(0, 245, 155, 0.3);
+    }
+    .badge-active .badge-dot {
+      background: #00f59b;
+      box-shadow: 0 0 8px #00f59b;
+      animation: pulse-dot 1.5s infinite;
+    }
+    .badge-expired {
+      background: rgba(244, 63, 94, 0.12);
+      color: #f43f5e;
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+    .badge-expired .badge-dot { background: #f43f5e; }
+    .badge-quota {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .badge-quota .badge-dot { background: #fbbf24; }
+    .badge-locked {
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    .badge-locked .badge-dot { background: #94a3b8; }
+
+    @keyframes pulse-dot {
+      0% { opacity: 0.6; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 0.6; transform: scale(0.9); }
+    }
+
+    /* Traffic Card */
+    .traffic-card {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .traffic-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .traffic-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .traffic-values {
+      font-size: 26px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-feature-settings: "tnum";
+    }
+
+    .traffic-total {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Progress bar */
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue));
+      border-radius: 999px;
+      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 0 12px rgba(0, 245, 155, 0.4);
+    }
+    .progress-fill.warning {
+      background: linear-gradient(90deg, #f59e0b, #f97316);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+    }
+    .progress-fill.danger {
+      background: linear-gradient(90deg, #f43f5e, #e11d48);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.4);
+    }
+
+    .traffic-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .traffic-remaining {
+      color: #a5f3fc;
+      font-weight: 600;
+    }
+
+    /* Details Grid */
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .detail-pill {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-pill-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .detail-pill-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Credentials & Connection Section */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .copy-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+    }
+
+    .copy-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-width: 80px;
+    }
+
+    .copy-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #fff;
+      font-weight: 600;
+      word-break: break-all;
+      flex: 1;
+      margin: 0 10px;
+    }
+
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .copy-btn:hover {
+      background: rgba(0, 245, 155, 0.15);
+      border-color: rgba(0, 245, 155, 0.4);
+      color: var(--accent-cyan);
+    }
+
+    /* Ports strip */
+    .ports-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .port-chip {
+      background: rgba(0, 210, 255, 0.06);
+      border: 1px solid rgba(0, 210, 255, 0.18);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: #93c5fd;
+      font-family: var(--font-mono);
+    }
+    .port-chip strong {
+      color: #fff;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #0f172a;
+      border: 1px solid var(--accent-cyan);
+      box-shadow: 0 8px 24px rgba(0, 245, 155, 0.25);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 9999;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* State screens */
+    .state-screen {
+      text-align: center;
+      padding: 60px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .state-icon {
+      font-size: 48px;
+      color: var(--accent-rose);
+      margin-bottom: 8px;
+    }
+    .state-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .state-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    .footer {
+      margin-top: 24px;
+      font-size: 11px;
+      color: #475569;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" id="app-container">
+    <!-- Brand Header -->
+    <header class="brand-header">
+      <div class="brand-title">
+        <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+        <span id="brand-text">PanelX Portal</span>
+      </div>
+      <button class="refresh-btn" id="btn-refresh" title="Refresh Live Usage" onclick="loadClientInfo()">
+        <i class="fa-solid fa-arrows-rotate"></i>
+      </button>
+    </header>
+
+    <!-- Loading Screen -->
+    <div id="screen-loading" class="cyber-card" style="text-align: center; padding: 48px 20px;">
+      <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 32px; color: var(--accent-cyan); margin-bottom: 12px;"></i>
+      <div style="font-size: 14px; color: var(--text-muted);">Syncing live usage telemetry...</div>
+    </div>
+
+    <!-- Error Screen (Invalid / Expired Token) -->
+    <div id="screen-error" class="cyber-card state-screen" style="display: none;">
+      <i class="fa-solid fa-shield-halved state-icon"></i>
+      <div class="state-title">Subscription Not Found</div>
+      <div class="state-desc">This client usage link is invalid or has expired. Please contact your administrator to get a valid link.</div>
+    </div>
+
+    <!-- Main Client Content -->
+    <main id="screen-main" style="display: none; display: flex; flex-direction: column; gap: 16px;">
+
+      <!-- Card 1: User Identity & Expiry -->
+      <section class="cyber-card">
+        <div class="profile-hero">
+          <div class="user-info">
+            <div class="user-avatar"><i class="fa-solid fa-user-shield"></i></div>
+            <div>
+              <div class="username-title" id="val-username">—</div>
+              <div class="plan-subtitle">High-Speed SSH/VPN Account</div>
+            </div>
+          </div>
+          <div id="val-badge" class="badge badge-active">
+            <span class="badge-dot"></span>
+            <span id="val-status-text">Active</span>
+          </div>
+        </div>
+
+        <div class="details-grid">
+          <div class="detail-pill">
+            <div class="detail-pill-label"><i class="fa-regular fa-calendar"></i> Expiry Date</div>
+            <div class="detail-pill-val" id="val-expiry">—</div>
+          </div>
+          <div class="detail-pill">
+            <div class="detail-pill-label"><i class="fa-solid fa-hourglass-half"></i> Remaining</div>
+            <div class="detail-pill-val" id="val-days-left" style="color: #38bdf8;">— Days</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Bandwidth & Traffic Usage -->
+      <section class="cyber-card traffic-card">
+        <div class="traffic-header">
+          <div>
+            <div class="traffic-label"><i class="fa-solid fa-chart-pie" style="color: var(--accent-cyan); margin-right: 4px;"></i> Bandwidth Consumption</div>
+            <div class="traffic-values">
+              <span id="val-used-traffic">0 GB</span>
+              <span class="traffic-total" id="val-limit-traffic">/ Unlimited</span>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 18px; font-weight: 800; color: #fff;" id="val-percent">0%</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Used</div>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="val-progress-bar" style="width: 0%;"></div>
+        </div>
+
+        <div class="traffic-meta">
+          <span>Usage Quota</span>
+          <span class="traffic-remaining" id="val-remaining-traffic">Unlimited Data</span>
+        </div>
+      </section>
+
+      <!-- Card 3: Devices & Connection Telemetry -->
+      <section class="cyber-card">
+        <div class="section-title"><i class="fa-solid fa-network-wired" style="color: var(--accent-blue);"></i> Active Sessions</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0;">
+          <div style="font-size: 13px; color: var(--text-muted);"><i class="fa-solid fa-mobile-screen" style="margin-right: 6px;"></i> Connected Devices:</div>
+          <div style="font-size: 14px; font-weight: 700; color: #fff;" id="val-devices">0 / 4 Online</div>
+        </div>
+      </section>
+
+      <!-- Card 4: Connection Credentials & Quick Copy -->
+      <section class="cyber-card">
+        <div class="section-title"><i class="fa-solid fa-key" style="color: var(--accent-cyan);"></i> Server Credentials</div>
+
+        <div class="copy-row">
+          <span class="copy-label"><i class="fa-solid fa-server"></i> Host / IP</span>
+          <span class="copy-val" id="val-host">—</span>
+          <button class="copy-btn" onclick="copyText(document.getElementById('val-host').innerText, 'Server Host copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
+        </div>
+
+        <div class="copy-row">
+          <span class="copy-label"><i class="fa-solid fa-user"></i> Username</span>
+          <span class="copy-val" id="val-user-row">—</span>
+          <button class="copy-btn" onclick="copyText(document.getElementById('val-user-row').innerText, 'Username copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
+        </div>
+
+        <div class="copy-row">
+          <span class="copy-label"><i class="fa-solid fa-lock"></i> Password</span>
+          <span class="copy-val" id="val-password">••••••••</span>
+          <div style="display: flex; gap: 4px;">
+            <button class="copy-btn" id="btn-toggle-pass" onclick="togglePasswordVisibility()"><i class="fa-regular fa-eye"></i></button>
+            <button class="copy-btn" onclick="copyText(rawPassword, 'Password copied!')"><i class="fa-regular fa-copy"></i> Copy</button>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px;">
+          <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 6px;"><i class="fa-solid fa-ethernet"></i> Available Ports</div>
+          <div class="ports-badge-row">
+            <span class="port-chip">SSH: <strong id="val-port-ssh">22</strong></span>
+            <span class="port-chip">WS: <strong id="val-port-ws">80</strong></span>
+            <span class="port-chip">SSL: <strong id="val-port-ssl">443</strong></span>
+            <span class="port-chip">Dropbear: <strong id="val-port-dropbear">109</strong></span>
+            <span class="port-chip">UDPGW: <strong id="val-port-udpgw">7300</strong></span>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px;">
+          <button class="copy-btn" style="width: 100%; justify-content: center; padding: 10px; font-size: 12px; background: rgba(0, 245, 155, 0.08); border-color: rgba(0, 245, 155, 0.3); color: var(--accent-cyan); font-weight: 600;" onclick="copySshCommand()"><i class="fa-solid fa-terminal"></i> Copy Full SSH Command</button>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      Powered by PanelX High-Speed Enterprise Engine &bull; Real-time Telemetry
+    </footer>
+  </div>
+
+  <!-- Toast Element -->
+  <div class="toast" id="toast">
+    <i class="fa-solid fa-circle-check" style="color: var(--accent-cyan);"></i>
+    <span id="toast-text">Copied to clipboard</span>
+  </div>
+
+  <script>
+    let rawPassword = '';
+    let isPassRevealed = false;
+    let clientData = null;
+
+    // Format GB to TB if >= 1024 GB
+    function formatGbAuto(gbVal, decimals = 2) {
+      const num = Number(gbVal) || 0;
+      if (num >= 1024) {
+        return (num / 1024).toFixed(decimals) + ' TB';
+      }
+      return num.toFixed(decimals) + ' GB';
+    }
+
+    // Extract client token from URL (/c/{token} or /sub/{token} or ?token=...)
+    function getClientToken() {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('token')) return urlParams.get('token').trim();
+      
+      const segments = window.location.pathname.split('/').filter(Boolean);
+      // If path is /c/xyz or /panel/c/xyz
+      const cIndex = segments.lastIndexOf('c');
+      if (cIndex !== -1 && segments[cIndex + 1]) {
+        return segments[cIndex + 1];
+      }
+      const subIndex = segments.lastIndexOf('sub');
+      if (subIndex !== -1 && segments[subIndex + 1]) {
+        return segments[subIndex + 1];
+      }
+      return segments.pop() || '';
+    }
+
+    async function loadClientInfo() {
+      const token = getClientToken();
+      if (!token) {
+        showError();
+        return;
+      }
+
+      const refreshBtn = document.getElementById('btn-refresh');
+      if (refreshBtn) refreshBtn.classList.add('spinning');
+
+      try {
+        const res = await fetch(`/api/client/${token}`, { cache: 'no-store' });
+        if (!res.ok) {
+          showError();
+          return;
+        }
+
+        const data = await res.json();
+        if (!data || !data.success) {
+          showError();
+          return;
+        }
+
+        clientData = data;
+        renderClientView(data);
+      } catch (err) {
+        console.error('Failed to load client telemetry:', err);
+        showError();
+      } finally {
+        if (refreshBtn) {
+          setTimeout(() => refreshBtn.classList.remove('spinning'), 500);
+        }
+      }
+    }
+
+    function renderClientView(d) {
+      document.getElementById('screen-loading').style.display = 'none';
+      document.getElementById('screen-error').style.display = 'none';
+      const main = document.getElementById('screen-main');
+      main.style.display = 'flex';
+
+      // Brand
+      if (d.app_title) {
+        document.getElementById('brand-text').innerText = `${d.app_title} Portal`;
+      }
+
+      // Username
+      document.getElementById('val-username').innerText = d.username;
+      document.getElementById('val-user-row').innerText = d.username;
+
+      // Status Badge
+      const badge = document.getElementById('val-badge');
+      const statusText = document.getElementById('val-status-text');
+      badge.className = 'badge';
+
+      if (d.status === 'Active') {
+        badge.classList.add('badge-active');
+        statusText.innerText = 'Active';
+      } else if (d.status === 'Expired') {
+        badge.classList.add('badge-expired');
+        statusText.innerText = 'Expired';
+      } else if (d.status === 'Quota Exceeded') {
+        badge.classList.add('badge-quota');
+        statusText.innerText = 'Quota Exceeded';
+      } else {
+        badge.classList.add('badge-locked');
+        statusText.innerText = d.status || 'Locked';
+      }
+
+      // Expiry & Countdown
+      document.getElementById('val-expiry').innerText = d.expiry_date || 'Lifetime';
+      const daysElem = document.getElementById('val-days-left');
+      if (d.is_expired) {
+        daysElem.innerText = 'Expired';
+        daysElem.style.color = 'var(--accent-rose)';
+      } else {
+        daysElem.innerText = `${d.days_left} Days Left`;
+        daysElem.style.color = '#38bdf8';
+      }
+
+      // Traffic
+      const usedFormatted = formatGbAuto(d.used_gb || 0);
+      document.getElementById('val-used-traffic').innerText = usedFormatted;
+
+      const bar = document.getElementById('val-progress-bar');
+      bar.className = 'progress-fill';
+
+      if (d.bandwidth_gb > 0) {
+        const limitFormatted = formatGbAuto(d.bandwidth_gb);
+        document.getElementById('val-limit-traffic').innerText = `/ ${limitFormatted}`;
+        const pct = Math.min(100, d.usage_percent || 0);
+        document.getElementById('val-percent').innerText = `${pct}%`;
+        bar.style.width = `${pct}%`;
+
+        if (pct >= 90) bar.classList.add('danger');
+        else if (pct >= 75) bar.classList.add('warning');
+
+        const remGb = Math.max(0, d.bandwidth_gb - (d.used_gb || 0));
+        document.getElementById('val-remaining-traffic').innerText = `${formatGbAuto(remGb)} Remaining`;
+      } else {
+        document.getElementById('val-limit-traffic').innerText = '/ Unlimited';
+        document.getElementById('val-percent').innerText = '0%';
+        bar.style.width = '100%';
+        bar.style.background = 'linear-gradient(90deg, #3b82f6, #00f59b)';
+        document.getElementById('val-remaining-traffic').innerText = 'Unlimited Quota';
+      }
+
+      // Active Devices
+      document.getElementById('val-devices').innerText = `${d.active_connections || 0} / ${d.max_devices || 4} Online`;
+
+      // Server info
+      document.getElementById('val-host').innerText = d.server_host || d.server_ip || '—';
+      rawPassword = d.password || '';
+      document.getElementById('val-password').innerText = '••••••••';
+      isPassRevealed = false;
+      document.getElementById('btn-toggle-pass').innerHTML = '<i class="fa-regular fa-eye"></i>';
+
+      // Ports
+      document.getElementById('val-port-ssh').innerText = d.ssh_port || 22;
+      document.getElementById('val-port-ws').innerText = 80;
+      document.getElementById('val-port-ssl').innerText = d.stunnel_port || 443;
+      document.getElementById('val-port-dropbear').innerText = d.dropbear_port || 109;
+      document.getElementById('val-port-udpgw').innerText = d.udpgw_port || 7300;
+    }
+
+    function showError() {
+      document.getElementById('screen-loading').style.display = 'none';
+      document.getElementById('screen-main').style.display = 'none';
+      document.getElementById('screen-error').style.display = 'flex';
+    }
+
+    function togglePasswordVisibility() {
+      const passElem = document.getElementById('val-password');
+      const btn = document.getElementById('btn-toggle-pass');
+      isPassRevealed = !isPassRevealed;
+      if (isPassRevealed) {
+        passElem.innerText = rawPassword;
+        btn.innerHTML = '<i class="fa-regular fa-eye-slash"></i>';
+      } else {
+        passElem.innerText = '••••••••';
+        btn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+      }
+    }
+
+    function copyText(text, msg = 'Copied to clipboard!') {
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(msg);
+      }).catch(() => {
+        const input = document.createElement('textarea');
+        input.value = text;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        showToast(msg);
+      });
+    }
+
+    function copySshCommand() {
+      if (!clientData) return;
+      const cmd = `ssh ${clientData.username}@${clientData.server_host || clientData.server_ip} -p ${clientData.ssh_port || 22}`;
+      copyText(cmd, 'SSH command copied to clipboard!');
+    }
+
+    function showToast(text) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-text').innerText = text;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // Auto-load on entry
+    window.addEventListener('DOMContentLoaded', loadClientInfo);
+  </script>
+</body>
+</html>

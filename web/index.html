@@ -2454,6 +2454,18 @@ PANELX_API_KEY=SGX_...</div>
               <button type="button" class="btn btn-secondary" style="padding: 2px 8px; font-size: 11px; color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);" title="Reset this client's usage to 0 GB" onclick="resetClientUsage(document.getElementById('info-client-name').innerText); closeModal('modal-client-info');"><i class="fa-solid fa-rotate-left"></i> Reset</button>
             </div>
           </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: rgba(0, 245, 155, 0.05); border: 1px solid rgba(0, 245, 155, 0.2); border-radius: 8px; margin-top: 2px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="color: var(--accent-cyan); font-weight: 600; font-size: 12px;"><i class="fa-solid fa-link" style="margin-right: 5px;"></i> Subscription / Usage Link:</span>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn btn-secondary" style="padding: 2px 8px; font-size: 11px; color: var(--accent-cyan); border-color: rgba(0, 245, 155, 0.3);" title="Copy Subscription Link" onclick="copyClientSubLink()"><i class="fa-regular fa-copy"></i> Copy</button>
+                <button type="button" class="btn btn-secondary" style="padding: 2px 8px; font-size: 11px; color: #fff; border-color: rgba(255, 255, 255, 0.2);" title="Open Client Portal in New Tab" onclick="openClientSubLink()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open</button>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; background: rgba(0,0,0,0.35); border-radius: 6px; padding: 6px 10px; border: 1px dashed rgba(255,255,255,0.12);">
+              <span id="info-client-sublink" style="font-family: monospace; font-size: 11px; color: #a5f3fc; word-break: break-all; user-select: all;"></span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="modal-footer" style="justify-content: flex-end; margin-top: 16px;">
@@ -3568,6 +3580,7 @@ PANELX_API_KEY=SGX_...</div>
             </td>
             <td style="text-align: right;">
               <div style="display: flex; gap: 8px; align-items: center; justify-content: flex-end;">
+                <button class="action-btn-clean" title="Copy Subscription Link" onclick="copyUserSubLink('${u.username}')"><i class="fa-solid fa-link"></i></button>
                 <button class="action-btn-clean" title="View Config / QR Code" onclick="openConfigModal('${u.username}')"><i class="fa-solid fa-qrcode"></i></button>
                 <button class="action-btn-clean" title="Client Details" onclick="openClientInfoModal('${u.username}')"><i class="fa-solid fa-circle-info"></i></button>
                 <button class="action-btn-clean reset-action" title="Reset Traffic Usage (0 GB)" onclick="resetClientUsage('${u.username}')"><i class="fa-solid fa-rotate-left"></i></button>
@@ -3613,7 +3626,49 @@ PANELX_API_KEY=SGX_...</div>
       document.getElementById('info-client-devices').innerText = `${u.active_connections || 0} / ${u.max_devices || u.simultaneous_limit || 4} Online`;
       document.getElementById('info-client-quota').innerText = `${u.used_gb || 0} GB used of ${u.bandwidth_gb === 0 ? 'Unlimited' : u.bandwidth_gb + ' GB'}`;
       document.getElementById('info-client-status').innerText = u.is_locked ? 'Locked (Disabled)' : (u.is_expired ? 'Expired' : 'Active');
+
+      // Populate Subscription / Client Usage Link
+      const subUrl = getClientSubUrl(u);
+      const subElem = document.getElementById('info-client-sublink');
+      if (subElem) {
+        subElem.innerText = subUrl;
+        subElem.dataset.url = subUrl;
+      }
+
       openModal('modal-client-info');
+    }
+
+    function getClientSubUrl(u) {
+      if (!u || !u.token) return window.location.origin + '/c/';
+      return `${window.location.origin}/c/${u.token}`;
+    }
+
+    function copyClientSubLink() {
+      const elem = document.getElementById('info-client-sublink');
+      const url = elem ? (elem.dataset.url || elem.innerText) : '';
+      if (url && url.startsWith('http')) {
+        copyToClipboard(url, 'Subscription Link copied to clipboard!');
+      } else {
+        showToast('No subscription link available', true);
+      }
+    }
+
+    function openClientSubLink() {
+      const elem = document.getElementById('info-client-sublink');
+      const url = elem ? (elem.dataset.url || elem.innerText) : '';
+      if (url && url.startsWith('http')) {
+        window.open(url, '_blank');
+      }
+    }
+
+    function copyUserSubLink(username) {
+      const u = allUsers.find(x => x.username.toLowerCase() === username.toLowerCase());
+      if (!u) {
+        showToast(`User ${username} not found`, true);
+        return;
+      }
+      const subUrl = getClientSubUrl(u);
+      copyToClipboard(subUrl, `Subscription link for "${username}" copied!`);
     }
 
     // Edit Client Modal (Centered Popup Window)
