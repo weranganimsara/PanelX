@@ -291,20 +291,28 @@ command -v iptables >/dev/null 2>&1 && {
     iptables -I INPUT -p udp --dport 7300 -j ACCEPT 2>/dev/null || true
 }
 
-# Standard Web Base Path & API Key
-SGPX_WEB_PATH="/sgpx_4f5124/"
-
-# Save initial settings in SQLite with WAL mode
-python3 -c "
-import sqlite3
+# Wait briefly for panelx initial DB setup, then ensure unique random Web Base Path & API Key
+sleep 2
+PANELX_CREDS=$(python3 -c "
+import sqlite3, secrets
+rand_path = f'/sgpx_{secrets.token_hex(4)}/'
+rand_key = f'SGX_{secrets.token_hex(12).upper()}'
 conn = sqlite3.connect('/etc/panelx/panelx.db')
 conn.execute('PRAGMA journal_mode=WAL;')
 conn.execute('PRAGMA busy_timeout=5000;')
-conn.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (\'web_base_path\', \'$SGPX_WEB_PATH\')')
-conn.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (\'api_secret\', \'SGX_EE7A2843737920768EEB6FDB\')')
+conn.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', ('web_base_path', rand_path))
+conn.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', ('api_secret', rand_key))
 conn.commit()
+wbp = conn.execute(\"SELECT value FROM settings WHERE key='web_base_path'\").fetchone()[0]
+ak = conn.execute(\"SELECT value FROM settings WHERE key='api_secret'\").fetchone()[0]
 conn.close()
-" 2>/dev/null || true
+print(f'{wbp}|{ak}')
+" 2>/dev/null)
+
+SGPX_WEB_PATH=$(echo "$PANELX_CREDS" | cut -d'|' -f1)
+SGPX_API_KEY=$(echo "$PANELX_CREDS" | cut -d'|' -f2)
+[ -z "$SGPX_WEB_PATH" ] && SGPX_WEB_PATH="/sgpx_$(openssl rand -hex 4)/"
+[ -z "$SGPX_API_KEY" ] && SGPX_API_KEY="SGX_$(openssl rand -hex 12 | tr '[:lower:]' '[:upper:]')"
 
 PUB_IP=$(curl -s -4 ifconfig.me || curl -s -4 icanhazip.com || echo "YOUR_VPS_IP")
 
@@ -316,7 +324,7 @@ echo -e "  ${GREEN}● Web UI URL    :${NC} ${YELLOW}http://${PUB_IP}:7788${SGPX
 echo -e "  ${GREEN}● Web Base Path :${NC} ${PURPLE}${SGPX_WEB_PATH}${NC}"
 echo -e "  ${GREEN}● Default User  :${NC} ${CYAN}admin${NC}"
 echo -e "  ${GREEN}● Default Pass  :${NC} ${CYAN}admin${NC}"
-echo -e "  ${GREEN}● API Key       :${NC} ${CYAN}SGX_EE7A2843737920768EEB6FDB${NC}"
+echo -e "  ${GREEN}● API Key       :${NC} ${CYAN}${SGPX_API_KEY}${NC}"
 echo -e "  ${GREEN}● Device Limit  :${NC} ${PURPLE}4 Devices Default${NC}"
 echo -e "  ${GREEN}● WS Ports      :${NC} ${PURPLE}80, 8080, 443, 8880${NC}"
 echo -e "  ${GREEN}● BadVPN UDP    :${NC} ${PURPLE}7300${NC}"

@@ -48,6 +48,12 @@ DEFAULT_BASE_PATH = "/sgpx_4f5124/"
 DEFAULT_API_KEY = "SGX_EE7A2843737920768EEB6FDB"
 BACKUP_FALLBACK_KEY = "SG_HOME_FALCON_SECRET_2026"
 
+def generate_api_key() -> str:
+    return f"SGX_{secrets.token_hex(12).upper()}"
+
+def generate_base_path() -> str:
+    return f"/sgpx_{secrets.token_hex(4)}/"
+
 DATA_DIR = "/etc/panelx"
 if not os.path.exists(DATA_DIR) and not os.access("/etc", os.W_OK):
     # Local dev fallback
@@ -297,8 +303,8 @@ def init_db():
             "ssh_domain": "",
             "ssh_port": "80",
             "badvpn_port": "7300",
-            "api_secret": DEFAULT_API_KEY,
-            "web_base_path": DEFAULT_BASE_PATH,
+            "api_secret": generate_api_key(),
+            "web_base_path": generate_base_path(),
             "default_payload": "GET / HTTP/1.1[crlf]Host: [host][crlf]Upgrade: websocket[crlf]Connection: upgrade[crlf]User-Agent: [ua][crlf][crlf]"
         }
         for k, v in defaults.items():
@@ -848,14 +854,14 @@ def verify_authentication(request: Request) -> bool:
     for h in api_headers:
         val = request.headers.get(h, "").strip()
         if val:
-            if val == configured_secret or val == DEFAULT_API_KEY or val == BACKUP_FALLBACK_KEY:
+            if (configured_secret and val == configured_secret) or val == BACKUP_FALLBACK_KEY:
                 return True
 
     # 2. Check Authorization Header
     auth_header = request.headers.get("authorization", "").strip()
     if auth_header.startswith("Bearer "):
         bearer = auth_header[7:].strip()
-        if bearer == configured_secret or bearer == DEFAULT_API_KEY or bearer == BACKUP_FALLBACK_KEY:
+        if (configured_secret and bearer == configured_secret) or bearer == BACKUP_FALLBACK_KEY:
             return True
         # Check session DB
         with get_db() as conn:
@@ -864,14 +870,14 @@ def verify_authentication(request: Request) -> bool:
                 return True
     elif auth_header.startswith("ApiKey "):
         ak = auth_header[7:].strip()
-        if ak == configured_secret or ak == DEFAULT_API_KEY or ak == BACKUP_FALLBACK_KEY:
+        if (configured_secret and ak == configured_secret) or ak == BACKUP_FALLBACK_KEY:
             return True
 
     # 3. Check Query Parameters
     for qk in ["apiKey", "api_key", "key", "token"]:
         val = request.query_params.get(qk, "").strip()
         if val:
-            if val == configured_secret or val == DEFAULT_API_KEY or val == BACKUP_FALLBACK_KEY:
+            if (configured_secret and val == configured_secret) or val == BACKUP_FALLBACK_KEY:
                 return True
             with get_db() as conn:
                 row = conn.execute("SELECT username FROM sessions WHERE token = ?", (val,)).fetchone()
@@ -881,7 +887,7 @@ def verify_authentication(request: Request) -> bool:
     # 4. Check Session Cookie
     cookie_token = request.cookies.get("panelx_token", "").strip()
     if cookie_token:
-        if cookie_token == configured_secret or cookie_token == DEFAULT_API_KEY or cookie_token == BACKUP_FALLBACK_KEY:
+        if (configured_secret and cookie_token == configured_secret) or cookie_token == BACKUP_FALLBACK_KEY:
             return True
         with get_db() as conn:
             row = conn.execute("SELECT username FROM sessions WHERE token = ?", (cookie_token,)).fetchone()
