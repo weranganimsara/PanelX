@@ -27,7 +27,7 @@ import shutil
 import sqlite3
 import subprocess
 from datetime import datetime
-from typing import Dict, List, Set, Tuple, Any
+from typing import Dict, List, Set, Tuple, Any, Optional
 
 # Reconfigure stdout for UTF-8 compatibility
 if sys.stdout.encoding != 'utf-8':
