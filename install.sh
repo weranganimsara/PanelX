@@ -275,6 +275,15 @@ fs.file-max = 1048576
 EOF
 sysctl -p /etc/sysctl.d/99-panelx-bbr.conf >/dev/null 2>&1 || true
 
+# Prevent zombie SSH sessions from disconnected mobile VPN clients
+mkdir -p /etc/ssh/sshd_config.d
+cat <<'EOF' > /etc/ssh/sshd_config.d/99-panelx-keepalive.conf
+TCPKeepAlive yes
+ClientAliveInterval 60
+ClientAliveCountMax 3
+EOF
+sshd -t >/dev/null 2>&1 && (systemctl reload ssh >/dev/null 2>&1 || systemctl reload sshd >/dev/null 2>&1) || true
+
 echo -e "\n${BLUE}[6/6] Enabling services & configuring firewall...${NC}"
 systemctl daemon-reload
 systemctl enable --now system-guardian >/dev/null 2>&1

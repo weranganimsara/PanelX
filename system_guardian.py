@@ -237,8 +237,14 @@ def get_process_start_time(pid: int) -> int:
         pass
     return int(time.time())
 
-def get_process_io_bytes(pid: int) -> int:
-    """Reads rchar + wchar from /proc/<pid>/io."""
+def get_process_io_bytes(pid: int) -> Optional[int]:
+    """
+    Reads single-direction equivalent network I/O from /proc/<pid>/io.
+    Because SSH tunneling reads every byte from one socket and writes it to the
+    other socket, (rchar + wchar) counts every tunneled byte twice (2x).
+    Dividing by 2 accurately reflects actual upload + download traffic.
+    Returns None if /proc/<pid>/io cannot be read so callers never reset tracking to 0.
+    """
     try:
         with open(f"/proc/{pid}/io", "r") as f:
             rchar = 0
@@ -248,9 +254,9 @@ def get_process_io_bytes(pid: int) -> int:
                     rchar = int(line.split()[1])
                 elif line.startswith("wchar:"):
                     wchar = int(line.split()[1])
-            return rchar + wchar
+            return (rchar + wchar) // 2
     except Exception:
-        return 0
+        return None
 
 def scan_active_ssh_sessions(uid_map: Dict[int, str]) -> Dict[str, List[Dict[str, Any]]]:
     """
@@ -317,18 +323,19 @@ def scan_active_ssh_sessions(uid_map: Dict[int, str]) -> Dict[str, List[Dict[str
                 except Exception:
                     pass
 
-            # Method B: Process command line /proc/<pid>/cmdline (e.g. sshd: alice [priv] or sshd: alice@notty)
+            # Method B: Process command line /proc/<pid>/cmdline (e.g. sshd: alice@notty, skip [priv])
             if not username:
                 cmdline_file = f"/proc/{pid}/cmdline"
                 if os.path.exists(cmdline_file):
                     try:
                         with open(cmdline_file, "r", errors="ignore") as cf:
                             content = cf.read().replace("\x00", " ")
-                            cm = re.search(r"sshd:\s+([a-zA-Z0-9_\-\.]+)", content)
-                            if cm:
-                                cand = cm.group(1).split("@")[0].strip().lower()
-                                if cand not in ["root", "sshd", "privsep", "nobody", "listener", "accepted"]:
-                                    username = cand
+                            if "[priv]" not in content:
+                                cm = re.search(r"sshd:\s+([a-zA-Z0-9_\-\.]+)", content)
+                                if cm:
+                                    cand = cm.group(1).split("@")[0].strip().lower()
+                                    if cand not in ["root", "sshd", "privsep", "nobody", "listener", "accepted"]:
+                                        username = cand
                     except Exception:
                         pass
 
@@ -360,12 +367,12 @@ def scan_active_ssh_sessions(uid_map: Dict[int, str]) -> Dict[str, List[Dict[str
                     user_sessions[username] = []
                 user_sessions[username].append(sess_info)
 
-    # Method D: Fast process scan fallback for active OpenSSH user sessions
+    # Method D: Fast process scan fallback for active OpenSSH user sessions (skip root [priv] monitors)
     try:
         ps_res = subprocess.run("ps -eo pid,user,args 2>/dev/null", shell=True, capture_output=True, text=True)
         if ps_res.stdout:
             for pline in ps_res.stdout.splitlines():
-                if "sshd:" in pline:
+                if "sshd:" in pline and "[priv]" not in pline:
                     pm = re.search(r"sshd:\s+([a-zA-Z0-9_\-\.]+)", pline)
                     if pm:
                         cand = pm.group(1).split("@")[0].strip().lower()
@@ -377,14 +384,12 @@ def scan_active_ssh_sessions(uid_map: Dict[int, str]) -> Dict[str, List[Dict[str
                                     seen_pids.add(p_pid)
                                     if cand not in user_sessions:
                                         user_sessions[cand] = []
-                                    # Add session if not priv process duplicate
-                                    if "[priv]" not in pline or len(user_sessions[cand]) == 0:
-                                        user_sessions[cand].append({
-                                            "pid": p_pid,
-                                            "remote_ip": "127.0.0.1",
-                                            "remote_port": "",
-                                            "start_time": get_process_start_time(p_pid)
-                                        })
+                                    user_sessions[cand].append({
+                                        "pid": p_pid,
+                                        "remote_ip": "127.0.0.1",
+                                        "remote_port": "",
+                                        "start_time": get_process_start_time(p_pid)
+                                    })
     except Exception:
         pass
 
@@ -417,6 +422,7 @@ def enforce_device_limits_and_bandwidth(user_sessions: Dict[str, List[Dict[str, 
                 if exp_date < datetime.now():
                     if status == "Active":
                         log(f"User '{clean_user}' expired on {expiry_str}. Locking account...", "WARN")
+                        uinfo["status"] = "Expired"
                         subprocess.run(f"usermod -L {clean_user} 2>/dev/null", shell=True)
                         subprocess.run(f"pkill -u {clean_user} -9 2>/dev/null", shell=True)
                         with get_db() as conn:
@@ -451,32 +457,59 @@ def enforce_device_limits_and_bandwidth(user_sessions: Dict[str, List[Dict[str, 
         delta_bytes = 0
         for sess in sessions:
             pid = sess["pid"]
+            cur_start = int(sess.get("start_time") or 0)
             cur_io = get_process_io_bytes(pid)
+            if cur_io is None:
+                # Transient read failure or exiting process: skip without resetting track file
+                continue
+
             track_file = os.path.join(PID_TRACK_DIR, f"{clean_user}__{pid}.io")
+            prev_start = None
             prev_io = 0
+            is_legacy_format = False
+
             if os.path.exists(track_file):
                 try:
                     with open(track_file, "r") as tf:
-                        prev_io = int(tf.read().strip() or "0")
+                        raw_track = tf.read().strip()
+                    if ":" in raw_track:
+                        s_part, io_part = raw_track.split(":", 1)
+                        prev_start = int(s_part or "0")
+                        prev_io = int(io_part or "0")
+                    elif raw_track:
+                        is_legacy_format = True
+                        prev_io = int(raw_track)
                 except Exception:
                     pass
 
-            if cur_io >= prev_io:
-                delta_bytes += (cur_io - prev_io)
+            if is_legacy_format:
+                # Safe one-time migration from legacy 2x (rchar + wchar) format
+                if cur_io >= prev_io:
+                    delta_bytes += (cur_io - prev_io)
+            elif prev_start is not None:
+                if prev_start == cur_start:
+                    if cur_io >= prev_io:
+                        delta_bytes += (cur_io - prev_io)
+                else:
+                    # Different process reused the same PID
+                    delta_bytes += cur_io
             else:
+                # First time seeing this PID
                 delta_bytes += cur_io
 
             try:
                 with open(track_file, "w") as tf:
-                    tf.write(str(cur_io))
+                    tf.write(f"{cur_start}:{cur_io}")
             except Exception:
                 pass
 
         new_total_bytes = accumulated_bytes + delta_bytes
         if delta_bytes > 0:
             try:
-                with open(usage_file, "w") as bf:
+                tmp_usage = f"{usage_file}.tmp"
+                with open(tmp_usage, "w") as bf:
                     bf.write(str(new_total_bytes))
+                os.replace(tmp_usage, usage_file)
             except Exception:
                 pass
             try:
@@ -503,6 +536,7 @@ def enforce_device_limits_and_bandwidth(user_sessions: Dict[str, List[Dict[str, 
             if new_total_bytes >= quota_bytes:
                 if status == "Active":
                     log(f"User '{clean_user}' exceeded data quota ({bw_limit_gb} GB). Locking account...", "WARN")
+                    uinfo["status"] = "Quota Exceeded"
                     subprocess.run(f"usermod -L {clean_user} 2>/dev/null", shell=True)
                     subprocess.run(f"pkill -u {clean_user} -9 2>/dev/null", shell=True)
                     with get_db() as conn:
