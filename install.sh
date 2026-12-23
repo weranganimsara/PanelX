@@ -176,9 +176,17 @@ else
     curl -sSL "${REPO_RAW_BASE}/bin/panelx-proxy" -o "/usr/local/bin/panelx-proxy" 2>/dev/null || true
     chmod +x "/usr/local/bin/panelx-proxy" 2>/dev/null || true
     curl -sSL "${REPO_RAW_BASE}/web/index.html" -o "$INSTALL_DIR/web/index.html"
+    curl -sSL "${REPO_RAW_BASE}/web/client.html" -o "$INSTALL_DIR/web/client.html"
+    curl -sSL "${REPO_RAW_BASE}/web/manifest.webmanifest" -o "$INSTALL_DIR/web/manifest.webmanifest" 2>/dev/null || true
+    curl -sSL "${REPO_RAW_BASE}/web/manifest.json" -o "$INSTALL_DIR/web/manifest.json" 2>/dev/null || true
+    curl -sSL "${REPO_RAW_BASE}/web/sw.js" -o "$INSTALL_DIR/web/sw.js" 2>/dev/null || true
     curl -sSL "${REPO_RAW_BASE}/web/favicon.svg" -o "$INSTALL_DIR/web/favicon.svg" 2>/dev/null || true
     curl -sSL "${REPO_RAW_BASE}/web/favicon.ico" -o "$INSTALL_DIR/web/favicon.ico" 2>/dev/null || true
     curl -sSL "${REPO_RAW_BASE}/web/assets/logo.svg" -o "$INSTALL_DIR/web/assets/logo.svg" 2>/dev/null || true
+    curl -sSL "${REPO_RAW_BASE}/web/assets/icon-192.png" -o "$INSTALL_DIR/web/assets/icon-192.png" 2>/dev/null || true
+    curl -sSL "${REPO_RAW_BASE}/web/assets/icon-512.png" -o "$INSTALL_DIR/web/assets/icon-512.png" 2>/dev/null || true
+    curl -sSL "${REPO_RAW_BASE}/web/assets/icon-maskable-512.png" -o "$INSTALL_DIR/web/assets/icon-maskable-512.png" 2>/dev/null || true
+    curl -sSL "${REPO_RAW_BASE}/web/assets/apple-touch-icon.png" -o "$INSTALL_DIR/web/assets/apple-touch-icon.png" 2>/dev/null || true
     curl -sSL "${REPO_RAW_BASE}/panelx-cli" -o "/usr/local/bin/panelx"
 fi
 
