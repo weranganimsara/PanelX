@@ -46,7 +46,6 @@ if sys.stdout.encoding != 'utf-8':
 PANEL_PORT = 7788
 DEFAULT_BASE_PATH = "/sgpx_4f5124/"
 DEFAULT_API_KEY = "SGX_EE7A2843737920768EEB6FDB"
-BACKUP_FALLBACK_KEY = "SG_HOME_FALCON_SECRET_2026"
 
 def generate_api_key() -> str:
     return f"SGX_{secrets.token_hex(12).upper()}"
@@ -79,7 +78,7 @@ if not os.path.exists("/run"):
 FIREWALL_ROLLBACK = {
     "active": False,
     "timer_task": None,
-    "backup_file": "/tmp/falcon_iptables_safety.bak",
+    "backup_file": "/tmp/panelx_iptables_safety.bak",
     "expires_at": 0.0,
     "pending_rule": ""
 }
@@ -841,7 +840,7 @@ async def parse_request_body(request: Request) -> Dict[str, Any]:
 def verify_authentication(request: Request) -> bool:
     """
     Multi-standard authentication verification:
-    - x-api-key, X-API-KEY, x-falcon-key, x-panelx-key headers
+    - x-api-key, X-API-KEY, x-panelx-key headers
     - Authorization: Bearer <secret_or_token>
     - Authorization: ApiKey <secret>
     - Query parameters (?apiKey=... | ?api_key=... | ?token=...)
@@ -850,18 +849,18 @@ def verify_authentication(request: Request) -> bool:
     configured_secret = get_setting("api_secret", DEFAULT_API_KEY)
 
     # 1. Check Custom API Headers
-    api_headers = ["x-api-key", "X-API-KEY", "x-falcon-key", "X-Falcon-Key", "x-panelx-key", "X-PANELX-KEY", "api-key", "ApiKey"]
+    api_headers = ["x-api-key", "X-API-KEY", "x-panelx-key", "X-PANELX-KEY", "api-key", "ApiKey"]
     for h in api_headers:
         val = request.headers.get(h, "").strip()
         if val:
-            if (configured_secret and val == configured_secret) or val == BACKUP_FALLBACK_KEY:
+            if configured_secret and val == configured_secret:
                 return True
 
     # 2. Check Authorization Header
     auth_header = request.headers.get("authorization", "").strip()
     if auth_header.startswith("Bearer "):
         bearer = auth_header[7:].strip()
-        if (configured_secret and bearer == configured_secret) or bearer == BACKUP_FALLBACK_KEY:
+        if configured_secret and bearer == configured_secret:
             return True
         # Check session DB
         with get_db() as conn:
@@ -870,14 +869,14 @@ def verify_authentication(request: Request) -> bool:
                 return True
     elif auth_header.startswith("ApiKey "):
         ak = auth_header[7:].strip()
-        if (configured_secret and ak == configured_secret) or ak == BACKUP_FALLBACK_KEY:
+        if configured_secret and ak == configured_secret:
             return True
 
     # 3. Check Query Parameters
     for qk in ["apiKey", "api_key", "key", "token"]:
         val = request.query_params.get(qk, "").strip()
         if val:
-            if (configured_secret and val == configured_secret) or val == BACKUP_FALLBACK_KEY:
+            if configured_secret and val == configured_secret:
                 return True
             with get_db() as conn:
                 row = conn.execute("SELECT username FROM sessions WHERE token = ?", (val,)).fetchone()
@@ -887,7 +886,7 @@ def verify_authentication(request: Request) -> bool:
     # 4. Check Session Cookie
     cookie_token = request.cookies.get("panelx_token", "").strip()
     if cookie_token:
-        if (configured_secret and cookie_token == configured_secret) or cookie_token == BACKUP_FALLBACK_KEY:
+        if configured_secret and cookie_token == configured_secret:
             return True
         with get_db() as conn:
             row = conn.execute("SELECT username FROM sessions WHERE token = ?", (cookie_token,)).fetchone()
@@ -1705,7 +1704,7 @@ async def api_services_systemd(request: Request):
     return {"units": units_list, "total": len(units_list)}
 
 # ---------------------------------------------------------------------------
-# API Endpoints: Falcon Firewall & Rollback Engine
+# API Endpoints: PanelX Firewall & Rollback Engine
 # ---------------------------------------------------------------------------
 def detect_firewall_backend() -> str:
     if shutil.which("ufw"):
